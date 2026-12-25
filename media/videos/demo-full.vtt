@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:13.805 --> 00:00:21.217
+Humanoid manipulation data is scarce, while demonstrations from human hands, handheld grippers, and other robots are abundant.
+
+00:00:21.918 --> 00:00:29.467
+Reusing these demonstrations requires a unified System 0 that translates sparse keypoint trajectories into coordinated whole-body actions.
+
+00:00:30.285 --> 00:00:36.618
+Since different sources provide different control targets, this interface must be steerable across different body parts.
+
+00:00:37.428 --> 00:00:44.704
+Contact-rich manipulation requires millimeter-level precision, yet current controllers still exhibit centimeter-level tracking errors.
+
+00:00:45.495 --> 00:00:51.203
+We introduce SteerWBC, a precise and steerable whole-body controller for humanoids.
+
+00:00:52.235 --> 00:01:01.511
+At its core, a masked Target-State Transformer integrates sparse motion targets, explicit pose errors, and proprioceptive history to generate whole-body actions.
+
+00:01:02.355 --> 00:01:08.995
+We train SteerWBC on a curated dataset of physically consistent motions covering locomotion and manipulation.
+
+00:01:09.808 --> 00:01:16.925
+Our command-dependent supervision encourages precise tracking of commanded keypoints while allowing the rest of the body to coordinate naturally.
+
+00:01:17.762 --> 00:01:24.663
+A single policy supports eight command modes across six keypoints, providing a flexible interface for diverse applications.
+
+00:01:25.702 --> 00:01:32.455
+SteerWBC maintains precise wrist tracking even during dynamic whole-body movements and complex spatial trajectories.
+
+00:01:33.328 --> 00:01:42.695
+Across unseen motions, SteerWBC achieves a mean wrist tracking error of just 7.1 millimeters, substantially outperforming existing controllers.
+
+00:01:43.475 --> 00:01:50.535
+By coordinating the entire body, SteerWBC extends the reachable workspace well beyond the limits of the arms alone.
+
+00:01:51.372 --> 00:01:57.579
+This precision enables SteerWBC to directly replay diverse contact-rich manipulation demonstrations.
+
+00:01:58.352 --> 00:02:05.798
+The same policy executes wrist trajectories from human hands, handheld grippers, and other robots without explicit retargeting.
+
+00:02:06.628 --> 00:02:14.916
+SteerWBC also serves as a low-level controller for vision-language-action models, enabling closed-loop manipulation across diverse tasks.
+
+00:02:15.838 --> 00:02:24.489
+On a real Unitree G1, SteerWBC enables closed-loop manipulation using visuomotor policies trained directly from robot-free demonstrations.
+
+00:02:25.372 --> 00:02:31.375
+Beyond manipulation, the same policy enables a wide range of coordinated whole-body movements on real hardware.
+
+00:02:31.672 --> 00:02:39.017
+From precise locomotion to whole-body air writing, SteerWBC brings precision and steerability together in a single controller.

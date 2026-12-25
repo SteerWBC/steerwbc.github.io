@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SteerWBC: Precise and Steerable Whole-Body Control for Humanoids</title>
+  <meta name="description" content="SteerWBC lets a humanoid follow a wrist trajectory while coordinating its whole body. Watch a real Unitree G1 write in the air, reach, walk, and manipulate objects, then try the policy in simulation.">
+  <meta name="author" content="Jingze Zhang">
+  <meta name="author" content="Ziyu Meng">
+  <meta name="author" content="Dianyi Yang">
+  <meta name="author" content="Min Yang">
+  <meta name="author" content="Haoyu Shao">
+  <meta name="author" content="Xianhao Wang">
+  <meta name="author" content="Zimeng Yuan">
+  <meta name="author" content="Song-Chun Zhu">
+  <meta name="author" content="Baoxiong Jia">
+  <meta name="author" content="Siyuan Huang">
+  <link rel="icon" type="image/png" sizes="32x32" href="media/brand/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="media/brand/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="media/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./live/vendor/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+<div class="toc-bar">
+  <a class="toc-wordmark" href="#top"><img src="media/brand/SteerWBC.svg" alt="" width="25" height="25">SteerWBC</a>
+  <button class="toc-open" type="button" aria-controls="contents" aria-expanded="false" aria-label="Open contents" title="Open contents">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></svg><span>Contents</span>
+  </button>
+</div>
+<div class="toc-shade" hidden></div>
+<nav id="contents" class="toc" aria-label="Table of contents">
+  <div class="toc-head">
+    <a class="toc-wordmark" href="#top"><img src="media/brand/SteerWBC.svg" alt="" width="28" height="28">SteerWBC</a>
+    <button class="toc-close" type="button" aria-controls="contents" aria-expanded="true" aria-label="Collapse contents" title="Collapse contents">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16m7-11-3 3 3 3"/></svg>
+    </button>
+  </div>
+  <div class="toc-index">
+    <div class="toc-group">
+      <div class="toc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8 3.8 5 4 2.5 4.8v14C6 18 9 18 12 20c3-2 6-2 9.5-1.2v-14C19 4 16 3.8 12 6V20"/></svg>Overview</div>
+      <a href="#video">Overview video</a>
+      <a href="#abstract">Abstract</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>Capabilities</div>
+      <a href="#capabilities">Steerable Across Modes</a>
+      <a href="#precision">Precise Across Motions</a>
+      <a href="#reuse">Unified Across Embodiments</a>
+      <a href="#results">Reusable Across Controllers</a>
+      <a href="#vla-sim">Reliable System 0</a>
+    </div>
+    <div class="toc-tools">
+      <a href="#method"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.5 7 9.5-5 9.5 5-9.5 5-9.5-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>How SteerWBC Works</a>
+      <a href="#live"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 8 6 4-6 4V8Z"/></svg>Live Demo in Your Browser. Your Turn to Steer</a>
+      <a href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7v7a6 6 0 0 1-6 6m-1-13v7h7m4-7h7v7a6 6 0 0 1-6 6m-1-13v7h7"/></svg>BibTeX</a>
+    </div>
+  </div>
+  <a class="toc-home" href="#top">
+    <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" stroke="#dce4eb"/><circle class="toc-progress" cx="13" cy="13" r="11" pathLength="100" transform="rotate(-90 13 13)"/><path d="M13 18V8m-4 4 4-4 4 4"/></svg>Back to top
+  </a>
+</nav>
+
+  <main class="page">
+    <!-- Paper Header -->
+    <header class="paper-header" id="top">
+      <div class="signature-hero">
+  <h1 class="paper-title">
+    <span class="signature-name">SteerWBC: </span>
+    <span class="signature-wrap" title="Unitree G1 in MuJoCo">
+      <video id="signature" data-speed="1" muted loop playsinline preload="none" width="2176" height="548" poster="media/posters/signature.jpg" aria-hidden="true" disablepictureinpicture></video>
+    </span>
+    <span class="signature-caption">Precise and Steerable <span style="white-space:nowrap">Whole-Body</span> Control for Humanoids</span>
+  </h1>
+</div>
+
+
+      <div class="authors" aria-label="Authors">
+        <span class="author" title="Peking University, State Key Laboratory of General Artificial Intelligence, BIGAI"><a href="https://zhangjingze21.github.io/" target="_blank" rel="noopener noreferrer">Jingze Zhang</a><sup>1,2</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, Shandong University"><a href="https://steerwbc.github.io/" target="_blank" rel="noopener noreferrer">Ziyu Meng</a><sup>2,3</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, Beijing Institute of Technology"><a href="https://young-bit.github.io/Young-bit/" target="_blank" rel="noopener noreferrer">Dianyi Yang</a><sup>2,4</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, University of Science and Technology of China"><a href="https://steerwbc.github.io/" target="_blank" rel="noopener noreferrer">Min Yang</a><sup>2,5</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, University of Science and Technology of China"><a href="https://steerwbc.github.io/" target="_blank" rel="noopener noreferrer">Haoyu Shao</a><sup>2,5</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI"><a href="https://steerwbc.github.io/" target="_blank" rel="noopener noreferrer">Xianhao Wang</a><sup>2</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, Beihang University"><a href="https://steerwbc.github.io/" target="_blank" rel="noopener noreferrer">Zimeng Yuan</a><sup>2,6</sup></span>
+        <span class="author" title="Peking University, State Key Laboratory of General Artificial Intelligence, BIGAI, Tsinghua University"><a href="https://www.zhusongchun.net/" target="_blank" rel="noopener noreferrer">Song-Chun Zhu</a><sup>1,2,7</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, Corresponding author"><a href="https://buzz-beater.github.io/" target="_blank" rel="noopener noreferrer">Baoxiong Jia</a><sup>2,†</sup></span>
+        <span class="author" title="State Key Laboratory of General Artificial Intelligence, BIGAI, Corresponding author"><a href="https://siyuanhuang.com/" target="_blank" rel="noopener noreferrer">Siyuan Huang</a><sup>2,†</sup></span>
+      </div>
+      <div class="affiliations" aria-label="Affiliations">
+        <div class="org-line">
+          <span><sup>1</sup>Peking University</span>
+          <span><sup>2</sup>State Key Laboratory of General Artificial Intelligence, BIGAI</span>
+        </div>
+        <div class="org-line">
+          <span><sup>3</sup>Shandong University</span>
+          <span><sup>4</sup>Beijing Institute of Technology</span>
+          <span><sup>5</sup>University of Science and Technology of China</span>
+        </div>
+        <div class="org-line">
+          <span><sup>6</sup>Beihang University</span>
+          <span><sup>7</sup>Tsinghua University</span>
+          <span class="corresponding"><sup>†</sup>Corresponding authors</span>
+        </div>
+      </div>
+
+      <div class="resource-row" aria-label="Paper resources">
+        <a class="pill-btn" href="media/SteerWBC_paper.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+          <span>Paper</span>
+        </a>
+        <a class="pill-btn" href="https://arxiv.org/abs/2612.40660" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l16 18M4 21L20 3M7 3l6 7-3 3"/></svg>
+          <span>arXiv</span></a>
+        <a class="pill-btn" href="#live">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          <span>Live Demo</span>
+        </a>
+        <a class="pill-btn" href="#real-world">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Real Robot</span>
+        </a>
+        <button class="pill-btn code-pending" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 4l-4 16"/></svg>
+          <span>Code (Coming Soon)</span>
+        </button>
+      </div>
+    </header>
+<section class="section" id="video" aria-label="Overview video">
+  <figure class="featured-video">
+    <video id="overview-film" hidden class="video-studio" controls playsinline preload="none" aria-label="SteerWBC overview video" poster="media/posters/overview9.jpg">
+      <source src="media/videos/demo-full.mp4" type="video/mp4">
+      <track kind="subtitles" srclang="en" label="English" src="media/videos/demo-full.vtt">
+    </video>
+    <div id="writing-cover">
+      <video id="real-writing" width="1920" height="1080" muted playsinline preload="none" aria-label="Real Unitree G1 writing SteerWBC at normal speed" poster="media/posters/demo-full.jpg"></video>
+      <button id="play-overview" type="button" aria-label="Play the full overview video, 2 minutes 58 seconds">
+        <span><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3 1.5v13L14 8Z"/></svg>Watch overview <time datetime="PT2M58S">2:58</time></span>
+      </button>
+      <button type="button" id="writing-toggle" aria-label="Play real G1 air writing"></button>
+    </div>
+    <button type="button" id="back-to-cover" aria-label="Return to real G1 air writing" title="Return to real G1 air writing" hidden>×</button>
+  </figure>
+</section>
+
+<section class="section" id="abstract">
+  <h2 class="section-heading">Abstract</h2>
+<div class="prose">
+  <p>Humanoid manipulation data remains scarce, while demonstrations from human hands, hand-held grippers, and other robots are far more abundant. Reusing these sources for humanoids requires a whole-body controller that executes sparse 6D keypoint trajectories with millimeter-level precision and coordinated body support. Existing imitation-based whole-body trackers, often lacking global position feedback, drift by several centimeters, whereas decoupled controllers recover end-effector precision at the cost of whole-body coordination.</p>
+  <p>We present <strong>SteerWBC</strong>, a whole-body controller built to execute sparse keypoint trajectories steerably and precisely. We train a single masked Transformer directly with RL on a curated, physics-verified loco-manipulation corpus to track any of eight subsets of six keypoints spanning the pelvis, head, wrists, and ankles. Rather than imitating full-body reference motions, SteerWBC uses command-dependent supervision to focus precision on commanded keypoints while letting the supporting body coordinate and uncommanded arms balance, and feeds explicit heading-frame pose errors to suppress global drift.</p>
+  <p>Across 1,383 unseen loco-manipulation test motions (9.8 h), SteerWBC achieves <strong>7.0–7.2 mm</strong> wrist error (nearly 3× lower than Anchor 1 and 7× lower than ScaleBFM) and holds millimeter-level error on gripper and humanoid trajectories. Experiments in simulation and on a real Unitree G1 show that SteerWBC can directly replay demonstrations from other embodiments and serve as the execution layer for closed-loop visuomotor policies.</p>
+</div></section>
+
+<section class="section" id="capabilities">
+  <h2 class="section-heading">Steerable Across Modes</h2>
+  <p class="section-lead">Control a humanoid as easily as a robot arm.</p>
+<div class="mode-guide">
+  <h3>One policy <span>Steerable modes</span></h3>
+  <div class="mode-picker" role="group" aria-label="Show a command mode">
+<button type="button" data-demo="sash" aria-label="Show left wrist only" aria-controls="demo-sash" aria-pressed="false"><svg viewBox="0 0 50 64" width="48" height="60" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#99a6b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 12V34M5 29 14 17 25 16 36 17 45 29M16 58 18 45 21 34H29L32 45 34 58"/>
+  <path d="M12 59h4m18 0h4" stroke-width="3.2"/>
+ </g>
+ <path d="M16 16Q25 13 34 16L31 27H19Z" fill="#99a6b5"/>
+ <circle cx="25" cy="7" r="5.5" fill="#99a6b5"/><circle cx="45" cy="29" r="4.85" fill="#009678" stroke="white" stroke-width="1.25"/></svg><span>One wrist</span></button>
+<button type="button" data-demo="axes" aria-label="Show both wrists" aria-controls="demo-axes" aria-pressed="false"><svg viewBox="0 0 50 64" width="48" height="60" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#99a6b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 12V34M5 29 14 17 25 16 36 17 45 29M16 58 18 45 21 34H29L32 45 34 58"/>
+  <path d="M12 59h4m18 0h4" stroke-width="3.2"/>
+ </g>
+ <path d="M16 16Q25 13 34 16L31 27H19Z" fill="#99a6b5"/>
+ <circle cx="25" cy="7" r="5.5" fill="#99a6b5"/><circle cx="45" cy="29" r="4.85" fill="#009678" stroke="white" stroke-width="1.25"/><circle cx="5" cy="29" r="4.85" fill="#1976d2" stroke="white" stroke-width="1.25"/></svg><span>Both wrists</span></button>
+<button type="button" data-demo="slalom" aria-label="Show pelvis only" aria-controls="demo-slalom" aria-pressed="false"><svg viewBox="0 0 50 64" width="48" height="60" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#99a6b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 12V34M5 29 14 17 25 16 36 17 45 29M16 58 18 45 21 34H29L32 45 34 58"/>
+  <path d="M12 59h4m18 0h4" stroke-width="3.2"/>
+ </g>
+ <path d="M16 16Q25 13 34 16L31 27H19Z" fill="#99a6b5"/>
+ <circle cx="25" cy="7" r="5.5" fill="#99a6b5"/><circle cx="25" cy="34" r="4.85" fill="#11436b" stroke="white" stroke-width="1.25"/></svg><span>Pelvis only</span></button>
+<button type="button" data-demo="pivot" aria-label="Show pelvis + left wrist" aria-controls="demo-pivot" aria-pressed="false"><svg viewBox="0 0 50 64" width="48" height="60" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#99a6b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 12V34M5 29 14 17 25 16 36 17 45 29M16 58 18 45 21 34H29L32 45 34 58"/>
+  <path d="M12 59h4m18 0h4" stroke-width="3.2"/>
+ </g>
+ <path d="M16 16Q25 13 34 16L31 27H19Z" fill="#99a6b5"/>
+ <circle cx="25" cy="7" r="5.5" fill="#99a6b5"/><circle cx="25" cy="34" r="4.85" fill="#11436b" stroke="white" stroke-width="1.25"/><circle cx="45" cy="29" r="4.85" fill="#009678" stroke="white" stroke-width="1.25"/></svg><span>Pelvis + wrist</span></button>
+<button type="button" data-demo="lift-turn" aria-label="Show pelvis + both wrists" aria-controls="demo-lift-turn" aria-pressed="false"><svg viewBox="0 0 50 64" width="48" height="60" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#99a6b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 12V34M5 29 14 17 25 16 36 17 45 29M16 58 18 45 21 34H29L32 45 34 58"/>
+  <path d="M12 59h4m18 0h4" stroke-width="3.2"/>
+ </g>
+ <path d="M16 16Q25 13 34 16L31 27H19Z" fill="#99a6b5"/>
+ <circle cx="25" cy="7" r="5.5" fill="#99a6b5"/><circle cx="25" cy="34" r="4.85" fill="#11436b" stroke="white" stroke-width="1.25"/><circle cx="45" cy="29" r="4.85" fill="#009678" stroke="white" stroke-width="1.25"/><circle cx="5" cy="29" r="4.85" fill="#1976d2" stroke="white" stroke-width="1.25"/></svg><span>Pelvis + wrists</span></button>
+<button type="button" data-demo="approach" aria-label="Show all six keypoints" aria-controls="demo-approach" aria-pressed="false"><svg viewBox="0 0 50 64" width="48" height="60" aria-hidden="true" focusable="false">
+ <g fill="none" stroke="#99a6b5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M25 12V34M5 29 14 17 25 16 36 17 45 29M16 58 18 45 21 34H29L32 45 34 58"/>
+  <path d="M12 59h4m18 0h4" stroke-width="3.2"/>
+ </g>
+ <path d="M16 16Q25 13 34 16L31 27H19Z" fill="#99a6b5"/>
+ <circle cx="25" cy="7" r="5.5" fill="#99a6b5"/><circle cx="25" cy="34" r="4.85" fill="#11436b" stroke="white" stroke-width="1.25"/><circle cx="25" cy="7" r="4.85" fill="#7660ce" stroke="white" stroke-width="1.25"/><circle cx="45" cy="29" r="4.85" fill="#009678" stroke="white" stroke-width="1.25"/><circle cx="5" cy="29" r="4.85" fill="#1976d2" stroke="white" stroke-width="1.25"/><circle cx="34" cy="58" r="4.85" fill="#e27a19" stroke="white" stroke-width="1.25"/><circle cx="16" cy="58" r="4.85" fill="#e27a19" stroke="white" stroke-width="1.25"/></svg><span>All six keypoints</span></button>
+</div>
+</div>
+<div class="demo-scroll command-row" data-direction="left" role="group" aria-label="Selected command modes">
+<figure id="demo-sash" class="video-item sequence">
+  <video aria-labelledby="caption-control-sash" class="study" data-autoplay data-cue="2.18" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-sash.jpg"><source src="media/videos/control-sash.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Reaching across the body phases">
+    <button type="button" data-start="0" data-command="Left wrist only" data-label="Raise the left wrist" style="flex:1.600" title="Raise the left wrist" aria-label="Jump to Raise the left wrist"></button>
+    <button type="button" data-start="1.6" data-command="Left wrist only" data-label="Sweep across" style="flex:1.970" title="Sweep across" aria-label="Jump to Sweep across"></button>
+    <button type="button" data-start="3.57" data-command="Left wrist only" data-label="Reach back up" style="flex:1.900" title="Reach back up" aria-label="Jump to Reach back up"></button>
+    <button type="button" data-start="5.47" data-command="Left wrist only" data-label="Lower the wrist" style="flex:1.930" title="Lower the wrist" aria-label="Jump to Lower the wrist"></button>
+  </div>
+  <figcaption><strong id="caption-control-sash">Left wrist only</strong></figcaption>
+</figure>
+<figure id="demo-axes" class="video-item sequence">
+  <video aria-labelledby="caption-control-axes" class="study" data-autoplay data-cue="2.04" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-axes.jpg"><source src="media/videos/control-axes.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Independent wrist paths phases">
+    <button type="button" data-start="0" data-command="Both wrists" data-label="Raise both hands" style="flex:1.120" title="Raise both hands" aria-label="Jump to Raise both hands"></button>
+    <button type="button" data-start="1.12" data-command="Both wrists" data-label="Left moves across, right moves vertically" style="flex:3.960" title="Left moves across, right moves vertically" aria-label="Jump to Left moves across, right moves vertically"></button>
+    <button type="button" data-start="5.08" data-command="Both wrists" data-label="Lower both hands" style="flex:1.320" title="Lower both hands" aria-label="Jump to Lower both hands"></button>
+  </div>
+  <figcaption><strong id="caption-control-axes">Both wrists</strong></figcaption>
+</figure>
+<figure id="demo-slalom" class="video-item sequence">
+  <video aria-labelledby="caption-control-slalom" class="study" data-autoplay data-cue="3.54" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-slalom.jpg"><source src="media/videos/control-slalom.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Steering with the pelvis phases">
+    <button type="button" data-start="0" data-command="Pelvis only" data-label="Curve left" style="flex:2.100" title="Curve left" aria-label="Jump to Curve left"></button>
+    <button type="button" data-start="2.1" data-command="Pelvis only" data-label="Curve right" style="flex:4.200" title="Curve right" aria-label="Jump to Curve right"></button>
+    <button type="button" data-start="6.3" data-command="Pelvis only" data-label="Return to center" style="flex:2.100" title="Return to center" aria-label="Jump to Return to center"></button>
+  </div>
+  <figcaption><strong id="caption-control-slalom">Pelvis only</strong></figcaption>
+</figure>
+<figure id="demo-pivot" class="video-item sequence">
+  <video aria-labelledby="caption-control-pivot" class="study" data-autoplay data-cue="2.94" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-pivot.jpg"><source src="media/videos/control-pivot.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Turning to reach phases"><button type="button" data-start="0" data-command="Pelvis + left wrist" data-label="Turn left and extend" style="flex:3.920" title="Turn left and extend" aria-label="Jump to Turn left and extend"></button><button type="button" data-start="3.92" data-command="Pelvis + left wrist" data-label="Return to center" style="flex:3.680" title="Return to center" aria-label="Jump to Return to center"></button></div>
+  <figcaption><strong id="caption-control-pivot">Pelvis + left wrist</strong></figcaption>
+</figure>
+<figure id="demo-lift-turn" class="video-item sequence">
+  <video aria-labelledby="caption-control-lift-turn" class="study" data-autoplay data-cue="4.13" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-lift-turn.jpg"><source src="media/videos/control-lift-turn.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Lifting and turning phases">
+    <button type="button" data-start="0" data-command="Pelvis + both wrists" data-label="Lower both wrists" style="flex:2.100" title="Lower both wrists" aria-label="Jump to Lower both wrists"></button>
+    <button type="button" data-start="2.1" data-command="Pelvis + both wrists" data-label="Lift both wrists" style="flex:4.160" title="Lift both wrists" aria-label="Jump to Lift both wrists"></button>
+    <button type="button" data-start="6.26" data-command="Pelvis + both wrists" data-label="Turn and return" style="flex:4.020" title="Turn and return" aria-label="Jump to Turn and return"></button>
+  </div><figcaption><strong id="caption-control-lift-turn">Pelvis + both wrists</strong></figcaption></figure>
+<figure id="demo-approach" class="video-item sequence">
+  <video aria-labelledby="caption-control-approach" class="study" data-autoplay data-cue="3.54" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-approach.jpg"><source src="media/videos/control-approach.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Walking up to a target phases">
+    <button type="button" data-start="0" data-command="All six keypoints" data-label="Walk and reach" style="flex:4.290" title="Walk and reach" aria-label="Jump to Walk and reach"></button>
+    <button type="button" data-start="4.29" data-command="All six keypoints" data-label="Step back" style="flex:3.310" title="Step back" aria-label="Jump to Step back"></button>
+  </div>
+  <figcaption><strong id="caption-control-approach">All six keypoints</strong></figcaption>
+</figure>
+</div>
+<div class="demo-scroll command-row" data-direction="right" role="group" aria-label="Additional motions and mode transitions">
+<figure id="demo-cascade" class="video-item sequence">
+  <video aria-labelledby="caption-control-cascade" class="study" data-autoplay data-cue="2.55" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-cascade.jpg"><source src="media/videos/control-cascade.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Releasing targets phases">
+    <button type="button" data-start="0" data-command="All six keypoints" data-label="All six keypoints" style="flex:4.400" title="All six keypoints" aria-label="Jump to All six keypoints"></button>
+    <button type="button" data-start="4.4" data-command="Pelvis + both wrists" data-label="Pelvis and both wrists" style="flex:3.920" title="Pelvis and both wrists" aria-label="Jump to Pelvis and both wrists"></button>
+    <button type="button" data-start="8.32" data-command="Both wrists" data-label="Both wrists" style="flex:4.440" title="Both wrists" aria-label="Jump to Both wrists"></button>
+    <button type="button" data-start="12.76" data-command="Right wrist only" data-label="Right wrist" style="flex:5.580" title="Right wrist" aria-label="Jump to Right wrist"></button>
+  </div><figcaption><strong id="caption-control-cascade">All six keypoints</strong></figcaption></figure>
+<figure id="demo-swap-arcs" class="video-item sequence">
+  <video aria-labelledby="caption-control-swap-arcs" class="study" data-autoplay data-cue="2.46" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-swap-arcs.jpg"><source src="media/videos/control-swap-arcs.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Switching hands phases">
+    <button type="button" data-start="0" data-command="Both wrists" data-label="Right wrist circles" style="flex:4.100" title="Right wrist circles" aria-label="Jump to Right wrist circles"></button>
+    <button type="button" data-start="4.1" data-command="Both wrists" data-label="Left wrist circles" style="flex:4.020" title="Left wrist circles" aria-label="Jump to Left wrist circles"></button>
+  </div><figcaption><strong id="caption-control-swap-arcs">Both wrists</strong></figcaption></figure>
+<figure id="demo-step-up" class="video-item sequence">
+  <video aria-labelledby="caption-control-step-up" class="study" data-autoplay data-cue="4.53" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-step-up.jpg"><source src="media/videos/control-step-up.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="Stepping and reaching phases">
+    <button type="button" data-start="0" data-command="All six keypoints" data-label="Side step" style="flex:2.900" title="Side step" aria-label="Jump to Side step"></button>
+    <button type="button" data-start="2.9" data-command="All six keypoints" data-label="Right wrist reaches up" style="flex:3.220" title="Right wrist reaches up" aria-label="Jump to Right wrist reaches up"></button>
+    <button type="button" data-start="6.12" data-command="All six keypoints" data-label="Step back to center" style="flex:2.680" title="Step back to center" aria-label="Jump to Step back to center"></button>
+  </div><figcaption><strong id="caption-control-step-up">All six keypoints</strong></figcaption></figure>
+<figure id="demo-wave" class="video-item sequence">
+  <video aria-labelledby="caption-control-wave" class="study" data-autoplay data-cue="7.48" playsinline muted loop preload="none" style="aspect-ratio:562/492" poster="media/posters/control-wave.jpg"><source src="media/videos/control-wave.mp4" type="video/mp4"></video>
+  <div class="phase-rail" role="group" aria-label="From butterfly to wave phases">
+    <button type="button" data-start="0" data-command="Both wrists" data-label="Both wrists trace wings" style="flex:5.800" title="Both wrists trace wings" aria-label="Jump to Both wrists trace wings"></button>
+    <button type="button" data-start="5.8" data-command="Right wrist only" data-label="Right hand waves" style="flex:4.760" title="Right hand waves" aria-label="Jump to Right hand waves"></button>
+  </div><figcaption><strong id="caption-control-wave">Right wrist only</strong></figcaption></figure>
+</div>
+</section>
+<section class="section" id="precision">
+  <h2 class="section-heading">Precise Across Motions</h2>
+  <p class="section-lead">Move a humanoid as precisely as you intend.</p>
+  <div class="evidence">
+    <div class="matched">
+      <h3 class="item-head">Matched commands</h3>
+      <table class="command-errors" aria-label="Wrist and pelvis position errors in millimeters with matching inputs">
+        <thead><tr><th scope="col">Both wrists</th><th scope="col">Wrist</th><th scope="col">Pelvis</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">ScaleBFM-M</th><td><span class="value-bar"><i aria-hidden="true" style="--length:91.6667%"></i>55.0 mm</span></td><td>—</td></tr>
+        <tr><th scope="row">ScaleBFM-XL</th><td><span class="value-bar"><i aria-hidden="true" style="--length:83.1500%"></i>49.9 mm</span></td><td>—</td></tr>
+        <tr class="ours"><th scope="row">SteerWBC</th><td><span class="value-bar"><i aria-hidden="true" style="--length:12.0333%"></i>7.2 mm</span></td><td>—</td></tr>
+      </tbody>
+      </table>
+      <table class="command-errors" aria-label="Wrist and pelvis errors when controlling the pelvis and both wrists">
+        <thead><tr><th scope="col">Pelvis + both wrists</th><th scope="col">Wrist</th><th scope="col">Pelvis</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">ScaleBFM-M</th><td><span class="value-bar"><i aria-hidden="true" style="--length:82.3667%"></i>49.4 mm</span></td><td><span class="value-bar"><i aria-hidden="true" style="--length:65.8833%"></i>39.5 mm</span></td></tr>
+        <tr><th scope="row">ScaleBFM-XL</th><td><span class="value-bar"><i aria-hidden="true" style="--length:79.2167%"></i>47.5 mm</span></td><td><span class="value-bar"><i aria-hidden="true" style="--length:58.0667%"></i>34.8 mm</span></td></tr>
+        <tr class="ours"><th scope="row">SteerWBC</th><td><span class="value-bar"><i aria-hidden="true" style="--length:11.8500%"></i>7.1 mm</span></td><td><span class="value-bar"><i aria-hidden="true" style="--length:10.7667%"></i>6.5 mm</span></td></tr>
+      </tbody>
+      </table>
+    </div>
+    <div class="mode-table">
+      <h3 class="item-head">Native interfaces</h3>
+      <table class="native-scores" aria-label="Native interface comparison, mean position error in millimeters and tracking success">
+        <thead><tr><th scope="col">Controller</th><th scope="col">Wrist</th><th scope="col">Pelvis</th><th scope="col">Success</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">TWIST2</th><td>114.7 mm</td><td>82.0 mm</td><td>35.9%</td></tr>
+        <tr><th scope="row">SONIC</th><td>78.7 mm</td><td>71.4 mm</td><td>87.9%</td></tr>
+        <tr><th scope="row">ScaleBFM-M <span>(full mask)</span></th><td>42.2 mm</td><td>34.8 mm</td><td>99.9%</td></tr>
+        <tr><th scope="row">ScaleBFM-XL <span>(full mask)</span></th><td>53.7 mm</td><td>28.8 mm</td><td>99.6%</td></tr>
+        <tr><th scope="row">SONIC v1.1</th><td>84.6 mm</td><td>79.0 mm</td><td>82.4%</td></tr>
+        <tr><th scope="row">Anchor 1 <span>(global)</span></th><td>20.0 mm</td><td>15.3 mm</td><td>100.0%</td></tr>
+        <tr><th scope="row">Anchor 1 <span>(relocate)</span></th><td>60.8 mm</td><td>56.3 mm</td><td>92.1%</td></tr>
+        <tr class="ours"><th scope="row">SteerWBC <span>(6 points)</span></th><td>7.0 mm</td><td>7.2 mm</td><td>100.0%</td></tr>
+      </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="evidence modes-comparison">
+    <div class="all-modes">
+      <h3 class="item-head">SteerWBC across modes</h3>
+      <table aria-label="Mean wrist and pelvis error by commanded targets">
+        <thead><tr><th scope="col">Targets</th><th scope="col">Wrist</th><th scope="col">Pelvis</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">One wrist</th><td>7.0 mm</td><td>—</td></tr>
+        <tr><th scope="row">Both wrists</th><td>7.2 mm</td><td>—</td></tr>
+        <tr><th scope="row">Pelvis only</th><td>—</td><td>5.6 mm</td></tr>
+        <tr><th scope="row">Pelvis + one wrist</th><td>7.0 mm</td><td>6.0 mm</td></tr>
+        <tr><th scope="row">Pelvis + both wrists</th><td>7.1 mm</td><td>6.5 mm</td></tr>
+        <tr><th scope="row">All six points</th><td>7.0 mm</td><td>7.2 mm</td></tr>
+        </tbody>
+      </table>
+    </div>
+<div id="matched">
+<h3 class="item-head">Tracking Accuracy Across Controllers</h3>
+<p>Mean 3D wrist error on 1,383 unseen motions in MuJoCo (9.8 hours) using each controller’s native inputs. Lower is better.</p>
+<div class="native-bars">
+  <div class="barrow"><span>ScaleBFM-XL</span><div class="barline" aria-hidden="true"><i style="width:59.64444%"></i></div><strong>53.7 mm</strong></div>
+  <div class="barrow"><span>SONIC v1.1</span><div class="barline" aria-hidden="true"><i style="width:94.01111%"></i></div><strong>84.6 mm</strong></div>
+  <div class="barrow"><span>Anchor 1</span><div class="barline" aria-hidden="true"><i style="width:22.23333%"></i></div><strong>20.0 mm</strong></div>
+  <div class="barrow ours"><span>SteerWBC</span><div class="barline" aria-hidden="true"><i style="width:7.80000%"></i></div><strong>7.0 mm</strong></div>
+</div>
+</div>
+</div>
+<div id="paths">
+<div id="pelvis-paths" class="tracking">
+  <div class="path-choices pelvis-row-title">
+    <h3>Pelvis-only tracking</h3>
+  <p class="section-lead tracklead"><span class="target-key">Target</span><span class="wrist-key">SteerWBC</span></p>
+  </div>
+  <div class="demo-scroll path-row" data-direction="left" role="group" aria-label="Pelvis-only control in MuJoCo, mean 3D pelvis error by path">
+    <figure class="video-item"><video aria-labelledby="caption-root-track-loop" class="study" style="aspect-ratio:648/540" data-autoplay muted loop playsinline preload="none" poster="media/posters/root-track-loop.jpg"><source src="media/videos/root-track-loop.mp4" type="video/mp4"></video><figcaption id="caption-root-track-loop">Circle · <span>5.2 mm</span></figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-root-track-shift" class="study" style="aspect-ratio:648/540" data-autoplay muted loop playsinline preload="none" poster="media/posters/root-track-shift.jpg"><source src="media/videos/root-track-shift.mp4" type="video/mp4"></video><figcaption id="caption-root-track-shift">Squat and shift · <span>6.5 mm</span></figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-root-track-eight" class="study" style="aspect-ratio:648/540" data-autoplay muted loop playsinline preload="none" poster="media/posters/root-track-eight.jpg"><source src="media/videos/root-track-eight.mp4" type="video/mp4"></video><figcaption id="caption-root-track-eight">Figure eight · <span>6.1 mm</span></figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-root-track-slalom" class="study" style="aspect-ratio:648/540" data-autoplay muted loop playsinline preload="none" poster="media/posters/root-track-slalom.jpg"><source src="media/videos/root-track-slalom.mp4" type="video/mp4"></video><figcaption id="caption-root-track-slalom">S-curve · <span>4.9 mm</span></figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-root-track-wave" class="study" style="aspect-ratio:648/540" data-autoplay muted loop playsinline preload="none" poster="media/posters/root-track-wave.jpg"><source src="media/videos/root-track-wave.mp4" type="video/mp4"></video><figcaption id="caption-root-track-wave">Traveling dips · <span>7.4 mm</span></figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-root-track-square" class="study" style="aspect-ratio:648/540" data-autoplay muted loop playsinline preload="none" poster="media/posters/root-track-square.jpg"><source src="media/videos/root-track-square.mp4" type="video/mp4"></video><figcaption id="caption-root-track-square">Box walk · <span>6.6 mm</span></figcaption></figure>
+  </div>
+</div>
+  <div class="walk-type" id="walking-letters">
+    <h3>One pelvis target per robot</h3>
+    <div class="walking-text-grid">
+      <figure class="video-item"><video class="study" data-autoplay data-entry="9.2" muted loop playsinline preload="none" style="aspect-ratio:2304/480" poster="media/posters/steps-word.jpg" aria-label="Eight simulated G1s spell SteerWBC. Each pelvis follows one letter."><source src="media/videos/steps-word.mp4" type="video/mp4"></video></figure>
+      <figure class="video-item"><video class="study" data-autoplay data-entry="7.2" muted loop playsinline preload="none" style="aspect-ratio:1344/474" poster="media/posters/steps-year.jpg" aria-label="Four simulated G1s walk the digits of 2027, one robot per digit."><source src="media/videos/steps-year.mp4" type="video/mp4"></video></figure>
+    </div>
+  </div>
+  <div class="path-choices"><h3>Wrist tracking</h3>
+    <div class="path-modes" role="group" aria-label="Commanded targets">
+     <button type="button" aria-pressed="true" aria-controls="paths-wrist">Wrist only</button>
+     <button type="button" aria-pressed="false" aria-controls="paths-pelvis" title="The wrist follows the same path and timing, with an additional pelvis trajectory coordinated to the reach.">Wrist + pelvis</button>
+    </div>
+  </div>
+<div id="paths-wrist" class="tracking">
+<div class="demo-scroll path-row" data-direction="left" role="group" aria-label="Wrist paths in MuJoCo">
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-drop" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-drop.jpg"><source src="media/videos/path-wrist-drop.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-drop">Squat and rise · <span>7.3 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-heart" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-heart.jpg"><source src="media/videos/path-wrist-heart.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-heart">Heart · <span>6.1 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-clover" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-clover.jpg"><source src="media/videos/path-wrist-clover.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-clover">Four-leaf clover · <span>5.5 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-low-sweep" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-low-sweep.jpg"><source src="media/videos/path-wrist-low-sweep.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-low-sweep">Squat and sweep · <span>7.0 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-star" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-star.jpg"><source src="media/videos/path-wrist-star.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-star">Star · <span>6.3 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-raster" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-raster.jpg"><source src="media/videos/path-wrist-raster.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-raster">Raster scan · <span>5.9 mm</span></figcaption></figure>
+</div>
+<div class="demo-scroll path-row" data-direction="right" role="group" aria-label="Wrist paths in MuJoCo">
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-wave" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-wave.jpg"><source src="media/videos/path-wrist-wave.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-wave">Sine wave · <span>4.6 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-scoop" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-scoop.jpg"><source src="media/videos/path-wrist-scoop.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-scoop">Low arc · <span>5.6 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-square" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-square.jpg"><source src="media/videos/path-wrist-square.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-square">Rounded square · <span>6.1 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-arc" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-arc.jpg"><source src="media/videos/path-wrist-arc.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-arc">Arch · <span>4.7 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-diagonal" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-diagonal.jpg"><source src="media/videos/path-wrist-diagonal.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-diagonal">Diagonal reach · <span>6.2 mm</span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-wrist-triangle" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-wrist-triangle.jpg"><source src="media/videos/path-wrist-triangle.mp4" type="video/mp4"></video><figcaption id="caption-path-wrist-triangle">Triangle · <span>5.9 mm</span></figcaption></figure>
+</div>
+</div>
+<div id="paths-pelvis" class="tracking" hidden>
+<div class="demo-scroll path-row" data-direction="left" role="group" aria-label="Wrist paths in MuJoCo">
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-drop" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-drop.jpg"><source src="media/videos/path-pelvis-drop.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-drop">Squat and rise<span class="pair-error">Wrist <b>8.0 mm</b> · Pelvis <b>5.9 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-heart" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-heart.jpg"><source src="media/videos/path-pelvis-heart.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-heart">Heart<span class="pair-error">Wrist <b>7.0 mm</b> · Pelvis <b>4.4 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-clover" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-clover.jpg"><source src="media/videos/path-pelvis-clover.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-clover">Four-leaf clover<span class="pair-error">Wrist <b>5.8 mm</b> · Pelvis <b>4.2 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-low-sweep" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-low-sweep.jpg"><source src="media/videos/path-pelvis-low-sweep.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-low-sweep">Squat and sweep<span class="pair-error">Wrist <b>6.4 mm</b> · Pelvis <b>9.2 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-star" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-star.jpg"><source src="media/videos/path-pelvis-star.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-star">Star<span class="pair-error">Wrist <b>6.9 mm</b> · Pelvis <b>4.5 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-raster" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-raster.jpg"><source src="media/videos/path-pelvis-raster.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-raster">Raster scan<span class="pair-error">Wrist <b>5.8 mm</b> · Pelvis <b>4.6 mm</b></span></figcaption></figure>
+</div>
+<div class="demo-scroll path-row" data-direction="right" role="group" aria-label="Wrist paths in MuJoCo">
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-wave" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-wave.jpg"><source src="media/videos/path-pelvis-wave.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-wave">Sine wave<span class="pair-error">Wrist <b>4.9 mm</b> · Pelvis <b>4.7 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-scoop" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-scoop.jpg"><source src="media/videos/path-pelvis-scoop.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-scoop">Low arc<span class="pair-error">Wrist <b>5.4 mm</b> · Pelvis <b>7.3 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-square" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-square.jpg"><source src="media/videos/path-pelvis-square.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-square">Rounded square<span class="pair-error">Wrist <b>6.9 mm</b> · Pelvis <b>4.9 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-arc" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-arc.jpg"><source src="media/videos/path-pelvis-arc.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-arc">Arch<span class="pair-error">Wrist <b>5.6 mm</b> · Pelvis <b>5.2 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-diagonal" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-diagonal.jpg"><source src="media/videos/path-pelvis-diagonal.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-diagonal">Diagonal reach<span class="pair-error">Wrist <b>8.4 mm</b> · Pelvis <b>7.8 mm</b></span></figcaption></figure>
+<figure class="video-item"><video aria-labelledby="caption-path-pelvis-triangle" class="study" style="aspect-ratio:524/436" data-autoplay muted loop playsinline preload="none" poster="media/posters/path-pelvis-triangle.jpg"><source src="media/videos/path-pelvis-triangle.mp4" type="video/mp4"></video><figcaption id="caption-path-pelvis-triangle">Triangle<span class="pair-error">Wrist <b>6.6 mm</b> · Pelvis <b>4.9 mm</b></span></figcaption></figure>
+</div>
+</div>
+</div>
+</section><section class="section" id="real-world">
+  <header class="gallery-heading">
+    <h2 class="section-heading">Whole-Body Motion on a Real G1</h2>
+    <p class="gallery-speed">All clips at 1× speed</p>
+  </header>
+  <div class="real-task-group"><h3 class="task-row-head">Drawing Shapes <span class="gallery-mode">Wrist mode</span></h3>
+    <div class="video-grid motion-grid">
+      <figure class="video-item">
+        <video aria-labelledby="caption-11_star" class="video-dark video-contain" data-autoplay data-entry="8.0" muted loop playsinline preload="none" poster="media/posters/11_star.jpg">
+          <source src="media/videos/11_star.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-11_star">Five-point star</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-10_infinity" class="video-dark video-contain" data-autoplay data-entry="6.4" muted loop playsinline preload="none" poster="media/posters/10_infinity.jpg">
+          <source src="media/videos/10_infinity.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-10_infinity">Infinity loop</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-12_squat_spiral" class="video-dark video-contain" data-autoplay data-entry="12.7" muted loop playsinline preload="none" poster="media/posters/12_squat_spiral.jpg">
+          <source src="media/videos/12_squat_spiral.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-12_squat_spiral">Left-hand spiral</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-05_reach_s" class="video-dark video-contain" data-autoplay data-entry="4.8" muted loop playsinline preload="none" poster="media/posters/05_reach_s.jpg">
+          <source src="media/videos/05_reach_s.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-05_reach_s">Low to high</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-07_squat_open" class="video-dark video-contain" data-autoplay data-entry="4.3" muted loop playsinline preload="none" poster="media/posters/07_squat_open.jpg">
+          <source src="media/videos/07_squat_open.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-07_squat_open">Squat and reach</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-09_squat_circle" class="video-dark video-contain" data-autoplay data-entry="7.6" muted loop playsinline preload="none" poster="media/posters/09_squat_circle.jpg">
+          <source src="media/videos/09_squat_circle.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-09_squat_circle">Squat circle</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="real-task-group"><h3 class="task-row-head">Air Writing <span class="gallery-mode two-targets">Pelvis+Wrist mode</span></h3>
+    <div class="video-grid motion-grid">
+      <figure class="video-item">
+        <video aria-labelledby="caption-13_g1" class="video-dark video-contain" data-autoplay data-entry="7.8" muted loop playsinline preload="none" poster="media/posters/13_g1.jpg">
+          <source src="media/videos/13_g1.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-13_g1">Writing “G1”</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-14_hello" class="video-dark video-contain" data-autoplay data-entry="12.1" muted loop playsinline preload="none" poster="media/posters/14_hello.jpg">
+          <source src="media/videos/14_hello.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-14_hello">Writing “hello”</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-15_heartbeat" class="video-dark video-contain" data-autoplay data-entry="31.4" muted loop playsinline preload="none" poster="media/posters/15_heartbeat.jpg">
+          <source src="media/videos/15_heartbeat.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-15_heartbeat">Walking heartbeat</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="real-task-group" id="walking-paths"><h3 class="task-row-head">Walking Paths <span class="pelvis-key gallery-mode" title="Only the pelvis receives a trajectory. The dot marks its approximate image location.">Pelvis only</span></h3>
+    <div class="video-grid motion-grid">
+      <figure class="video-item">
+        <video aria-labelledby="caption-02_out_and_back" class="video-dark video-contain" data-autoplay data-entry="8.1" muted loop playsinline preload="none" poster="media/posters/02_out_and_back.jpg">
+          <source src="media/videos/02_out_and_back.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-02_out_and_back">Out and back</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-03_circle_walk" class="video-dark video-contain" data-autoplay data-entry="13.4" muted loop playsinline preload="none" poster="media/posters/03_circle_walk.jpg" title="The line estimates the path between the feet from the video.">
+          <source src="media/videos/03_circle_walk.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-03_circle_walk">Full circle</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-real-figure8" class="video-dark video-contain" data-autoplay data-entry="15.6" muted loop playsinline preload="none" poster="media/posters/real-figure8.jpg">
+          <source src="media/videos/real-figure8.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-real-figure8">Figure eight</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="workspace">
+  <h2 class="section-heading">Whole-body workspace</h2>
+<div class="workspace-layout">
+  <figure class="paper-figure"><img src="media/figures/workspace.png" width="863" height="570" data-lightbox loading="lazy" alt="Side view of the right wrist workspace with both feet planted. Vertical range is 1.25 m with whole-body motion and 0.77 m with the arm alone."></figure>
+  <div class="demo-scroll reach-reel" role="group" aria-label="Wrist-guided movements in MuJoCo with free foot placement">
+    <figure class="video-item"><video aria-labelledby="caption-reach-squat" class="study" data-autoplay data-entry="3.4" muted loop playsinline preload="none" style="aspect-ratio:562/492" poster="media/posters/reach-squat.jpg"><source src="media/videos/reach-squat.mp4" type="video/mp4"></video><figcaption id="caption-reach-squat">Deep squat</figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-reach-overhead" class="study" data-autoplay data-entry="3.3" muted loop playsinline preload="none" style="aspect-ratio:562/492" poster="media/posters/reach-overhead.jpg"><source src="media/videos/reach-overhead.mp4" type="video/mp4"></video><figcaption id="caption-reach-overhead">Overhead reach</figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-reach-lateral" class="study" data-autoplay data-entry="3.3" muted loop playsinline preload="none" style="aspect-ratio:562/492" poster="media/posters/reach-lateral.jpg"><source src="media/videos/reach-lateral.mp4" type="video/mp4"></video><figcaption id="caption-reach-lateral">Lateral reach</figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-reach-bimanual" class="study" data-autoplay data-entry="2.83" muted loop playsinline preload="none" style="aspect-ratio:562/492" poster="media/posters/reach-bimanual.jpg"><source src="media/videos/reach-bimanual.mp4" type="video/mp4"></video><figcaption id="caption-reach-bimanual">Coordinated wrists</figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-reach-twist" class="study" data-autoplay data-entry="4.9" muted loop playsinline preload="none" style="aspect-ratio:562/492" poster="media/posters/reach-twist.jpg"><source src="media/videos/reach-twist.mp4" type="video/mp4"></video><figcaption id="caption-reach-twist">Low cross-body reach</figcaption></figure>
+    <figure class="video-item"><video aria-labelledby="caption-reach-arc" class="study" data-autoplay data-entry="2.7" muted loop playsinline preload="none" style="aspect-ratio:562/492" poster="media/posters/reach-arc.jpg"><source src="media/videos/reach-arc.mp4" type="video/mp4"></video><figcaption id="caption-reach-arc">Stepping arc</figcaption></figure>
+  </div>
+</div>
+</section>
+<section class="section transfer-study" id="reuse">
+  <h2 class="section-heading">Unified Across Embodiments</h2>
+  <p class="section-lead">SteerWBC paves the way for cross-embodiment learning through a precise, steerable control interface.</p>
+<div id="wrist-examples" class="demo-scroll wrist-reel" role="group" aria-label="G1 wrist tracking across demonstration sources">
+  <figure class="video-item"><video aria-labelledby="caption-motion-hand" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/motion-hand.jpg"><source src="media/videos/motion-hand.mp4" type="video/mp4"></video><figcaption id="caption-motion-hand">Pushing a block <span>· Five-finger hand</span></figcaption></figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-hifi_01" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-hifi_01.jpg"><source src="media/videos/wrist-hifi_01.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-hifi_01">Walking to the counter <span>· HiFi-UMI</span></figcaption>
+  </figure>
+  <figure class="video-item"><video aria-labelledby="caption-motion-aloha" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/motion-aloha.jpg"><source src="media/videos/motion-aloha.mp4" type="video/mp4"></video><figcaption id="caption-motion-aloha">Lifting a tray <span>· ALOHA</span></figcaption></figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-h1_03" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-h1_03.jpg"><source src="media/videos/wrist-h1_03.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-h1_03">Reaching for books <span>· H1-2</span></figcaption>
+  </figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-egodex_03" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-egodex_03.jpg"><source src="media/videos/wrist-egodex_03.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-egodex_03">Wiping a screen <span>· EgoDex</span></figcaption>
+  </figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-hifi_03" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-hifi_03.jpg"><source src="media/videos/wrist-hifi_03.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-hifi_03">Reaching sideways <span>· HiFi-UMI</span></figcaption>
+  </figure>
+  <figure class="video-item"><video aria-labelledby="caption-motion-h1" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/motion-h1.jpg"><source src="media/videos/motion-h1.mp4" type="video/mp4"></video><figcaption id="caption-motion-h1">Arm sweep <span>· H1-2</span></figcaption></figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-egodex_01" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-egodex_01.jpg"><source src="media/videos/wrist-egodex_01.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-egodex_01">Tossing cloths <span>· EgoDex</span></figcaption>
+  </figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-h1_01" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-h1_01.jpg"><source src="media/videos/wrist-h1_01.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-h1_01">Lifting a package <span>· H1-2</span></figcaption>
+  </figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-hifi_02" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-hifi_02.jpg"><source src="media/videos/wrist-hifi_02.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-hifi_02">Reaching down <span>· HiFi-UMI</span></figcaption>
+  </figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-egodex_02" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-egodex_02.jpg"><source src="media/videos/wrist-egodex_02.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-egodex_02">Handling cup lids <span>· EgoDex</span></figcaption>
+  </figure>
+  <figure class="video-item">
+    <video aria-labelledby="caption-wrist-h1_02" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/wrist-h1_02.jpg"><source src="media/videos/wrist-h1_02.mp4" type="video/mp4"></video>
+    <figcaption id="caption-wrist-h1_02">Moving a package <span>· H1-2</span></figcaption>
+  </figure>
+</div>
+  <div class="transfer-data">
+    <div class="transfer-head"><h3>Dual-wrist tracking on three datasets</h3></div>
+    <table class="transfer-metrics wrists" aria-label="SteerWBC dual-wrist tracking. Mean position error per wrist in millimeters and tracking success rate.">
+      <thead><tr><th scope="col">Dataset</th><th scope="col">Left wrist</th><th scope="col">Right wrist</th><th scope="col">Tracking success</th></tr></thead>
+      <tbody>
+      <tr><th scope="row">EgoDex</th><td>25.60 mm</td><td>14.92 mm</td><td>99.94%</td></tr>
+      <tr><th scope="row">HiFi-UMI</th><td>5.79 mm</td><td>5.66 mm</td><td>100%</td></tr>
+      <tr><th scope="row">H1-2</th><td>3.87 mm</td><td>9.39 mm</td><td>100%</td></tr>
+    </tbody></table>
+  </div>
+</section>
+<section class="section transfer-study" id="results">
+  <h2 class="section-heading">Reusable Across Controllers</h2>
+  <p class="section-lead">Switch controllers. Keep your demonstrations.</p>
+<div class="replay-heading" id="grail"><h3>GRAIL Task Replay</h3><span>Pelvis and both wrists</span></div>
+<div class="demo-scroll task-reel" role="group" aria-label="GRAIL task replay examples in MuJoCo">
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-watering_can" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-watering_can.jpg"><source src="media/videos/task-watering_can.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-watering_can">Tilt a watering can</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-cordless_drill" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-cordless_drill.jpg"><source src="media/videos/task-cordless_drill.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-cordless_drill">Lift a cordless drill</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-hand_truck" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-hand_truck.jpg"><source src="media/videos/task-hand_truck.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-hand_truck">Push a hand truck</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-chair" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-chair.jpg"><source src="media/videos/task-chair.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-chair">Push a wheelchair</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-kettle_bell" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-kettle_bell.jpg"><source src="media/videos/task-kettle_bell.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-kettle_bell">Lift a kettlebell</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-pushup_handle" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-pushup_handle.jpg"><source src="media/videos/task-pushup_handle.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-pushup_handle">Rotate a push-up handle</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-measuring_jug" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-measuring_jug.jpg"><source src="media/videos/task-measuring_jug.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-measuring_jug">Tilt a measuring jug</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-utensil_crock" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-utensil_crock.jpg"><source src="media/videos/task-utensil_crock.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-utensil_crock">Move a utensil holder</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-task-cutlery_trough" class="study" style="aspect-ratio:6/5" data-autoplay muted loop playsinline preload="none" poster="media/posters/task-cutlery_trough.jpg"><source src="media/videos/task-cutlery_trough.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-task-cutlery_trough">Move a cutlery tray</figcaption></figure>
+</div>
+
+<div class="replay-heading" id="simple"><h3>SIMPLE Task Replay</h3></div>
+<div class="demo-scroll task-reel" data-direction="right" role="group" aria-label="SIMPLE task replay examples in MuJoCo">
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-simple-0504" class="study" style="aspect-ratio:6/5" data-autoplay data-entry="1.85" muted loop playsinline preload="none" poster="media/posters/simple-0504.jpg"><source src="media/videos/simple-0504.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-simple-0504">Handover</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-simple-0007" class="study" style="aspect-ratio:6/5" data-autoplay data-entry="8.54" muted loop playsinline preload="none" poster="media/posters/simple-0007.jpg"><source src="media/videos/simple-0007.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-simple-0007">Carry box</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-simple-1085" class="study" style="aspect-ratio:6/5" data-autoplay data-entry="3.32" muted loop playsinline preload="none" poster="media/posters/simple-1085.jpg"><source src="media/videos/simple-1085.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-simple-1085">Pick between tables</figcaption></figure>
+  <figure class="video-item"><div class="task-frame"><video aria-labelledby="caption-simple-1030" class="study" style="aspect-ratio:6/5" data-autoplay data-entry="1.88" muted loop playsinline preload="none" poster="media/posters/simple-1030.jpg"><source src="media/videos/simple-1030.mp4" type="video/mp4"></video><span aria-hidden="true">Original</span></div><figcaption id="caption-simple-1030">XMovePick</figcaption></figure>
+</div>
+  <div class="transfer-data">
+    <div class="transfer-head"><h3>Task replay success rate across 358 SIMPLE demonstrations</h3></div>
+    <table class="transfer-metrics tasks" aria-label="Task replay success rate across 358 SIMPLE demonstrations"><thead><tr><th scope="col">Controller</th><th scope="col">XMovePick</th><th scope="col">Handover</th><th scope="col">Pick between tables</th><th scope="col">Carry box</th><th scope="col">Overall</th></tr></thead>
+    <tbody>
+        <tr><th scope="row">ScaleBFM-M</th><td data-label="XMovePick">11.0%</td><td data-label="Handover">36.4%</td><td data-label="Pick between tables">73.0%</td><td data-label="Carry box">76.0%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:44.4%"></i></span><b>44.4%</b></span></td></tr>
+        <tr><th scope="row">SONIC v1.1</th><td data-label="XMovePick">0.0%</td><td data-label="Handover">38.4%</td><td data-label="Pick between tables">0.0%</td><td data-label="Carry box">46.0%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:17.0%"></i></span><b>17.0%</b></span></td></tr>
+        <tr><th scope="row">Anchor 1</th><td data-label="XMovePick">88.1%</td><td data-label="Handover">75.8%</td><td data-label="Pick between tables">93.0%</td><td data-label="Carry box">14.0%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:75.7%"></i></span><b>75.7%</b></span></td></tr>
+        <tr class="steer"><th scope="row">SteerWBC</th><td data-label="XMovePick">99.1%</td><td data-label="Handover">87.9%</td><td data-label="Pick between tables">87.0%</td><td data-label="Carry box">72.0%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:88.8%"></i></span><b>88.8%</b></span></td></tr>
+      </tbody></table>
+  </div>
+</section>
+<section class="section transfer-study" id="vla-sim">
+  <h2 class="section-heading">Reliable System 0</h2>
+  <p class="section-lead">GR00T N1.7 sets the targets. SteerWBC coordinates the body.</p>
+  <div class="system-environment" id="isaac-manipulation">
+    <h3>Manipulation in Isaac Sim</h3>
+<div class="demo-scroll" role="group" aria-label="Closed-loop Isaac Sim examples">
+  <figure class="video-item"><video aria-labelledby="caption-isaac-place-1" class="study" style="aspect-ratio:586/624" data-autoplay muted loop playsinline preload="none" poster="media/posters/isaac-place-1.jpg"><source src="media/videos/isaac-place-1.mp4" type="video/mp4"></video><figcaption id="caption-isaac-place-1">Pick and place · <span>84%</span></figcaption></figure>
+  <figure class="video-item"><video aria-labelledby="caption-isaac-stack-1" class="study" style="aspect-ratio:586/624" data-autoplay muted loop playsinline preload="none" poster="media/posters/isaac-stack-1.jpg"><source src="media/videos/isaac-stack-1.mp4" type="video/mp4"></video><figcaption id="caption-isaac-stack-1">Stack blocks · <span>78%</span></figcaption></figure>
+  <figure class="video-item"><video aria-labelledby="caption-isaac-drawer-1" class="study" style="aspect-ratio:586/624" data-autoplay muted loop playsinline preload="none" poster="media/posters/isaac-drawer-1.jpg"><source src="media/videos/isaac-drawer-1.mp4" type="video/mp4"></video><figcaption id="caption-isaac-drawer-1">Open drawer · <span>98%</span></figcaption></figure>
+  <figure class="video-item"><video aria-labelledby="caption-isaac-place-2" class="study" style="aspect-ratio:586/624" data-autoplay muted loop playsinline preload="none" poster="media/posters/isaac-place-2.jpg"><source src="media/videos/isaac-place-2.mp4" type="video/mp4"></video><figcaption id="caption-isaac-place-2">Pick and place · <span>84%</span></figcaption></figure>
+  <figure class="video-item"><video aria-labelledby="caption-isaac-stack-2" class="study" style="aspect-ratio:586/624" data-autoplay muted loop playsinline preload="none" poster="media/posters/isaac-stack-2.jpg"><source src="media/videos/isaac-stack-2.mp4" type="video/mp4"></video><figcaption id="caption-isaac-stack-2">Stack blocks · <span>78%</span></figcaption></figure>
+  <figure class="video-item"><video aria-labelledby="caption-isaac-drawer-2" class="study" style="aspect-ratio:586/624" data-autoplay muted loop playsinline preload="none" poster="media/posters/isaac-drawer-2.jpg"><source src="media/videos/isaac-drawer-2.mp4" type="video/mp4"></video><figcaption id="caption-isaac-drawer-2">Open drawer · <span>98%</span></figcaption></figure>
+</div>
+  <div class="transfer-data">
+    <div class="transfer-head"><h4>Closed-loop task success</h4></div>
+    <table class="transfer-metrics tasks" aria-label="Closed-loop task success in Isaac Sim" aria-describedby="isaac-protocol"><thead><tr><th scope="col">Controller</th><th scope="col">Pick and place</th><th scope="col">Stack blocks</th><th scope="col">Open drawer</th><th scope="col">Mean</th></tr></thead>
+    <tbody>
+        <tr><th scope="row">ScaleBFM-M</th><td data-label="Pick and place">18%</td><td data-label="Stack blocks">2%</td><td data-label="Open drawer">88%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:36.0%"></i></span><b>36.0%</b></span></td></tr>
+        <tr><th scope="row">SONIC v1.1</th><td data-label="Pick and place">0%</td><td data-label="Stack blocks">0%</td><td data-label="Open drawer">0%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:0.0%"></i></span><b>0.0%</b></span></td></tr>
+        <tr><th scope="row">Anchor 1</th><td data-label="Pick and place">76%</td><td data-label="Stack blocks">42%</td><td data-label="Open drawer">50%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:56.0%"></i></span><b>56.0%</b></span></td></tr>
+        <tr class="steer"><th scope="row">SteerWBC</th><td data-label="Pick and place">84%</td><td data-label="Stack blocks">78%</td><td data-label="Open drawer">98%</td><td><span class="mini-stat"><span class="mini-base" aria-hidden="true"><i style="width:86.7%"></i></span><b>86.7%</b></span></td></tr>
+      </tbody></table>
+    <p id="isaac-protocol" class="fine">For each task, all four controllers used the same GR00T N1.7 checkpoint and the same 50 initial conditions.</p>
+  </div>
+  </div>
+  <div class="system-environment" id="manipulation">
+    <div class="hardware-heading">
+      <h3>Real-World Manipulation</h3>
+      <div class="path-modes hardware-tasks" role="group" aria-label="Real-world task">
+        <button type="button" id="select-pen" aria-controls="hardware-pen" aria-pressed="true">Pen insertion</button>
+        <button type="button" id="select-stack" aria-controls="hardware-stack" aria-pressed="false">Block stacking</button>
+        <button type="button" id="select-bowl" aria-controls="hardware-bowl" aria-pressed="false">Pick and place</button>
+      </div>
+    </div>
+    <p class="system-protocol">SteerWBC turns robot-free UMI demonstrations into precise manipulation on a real G1.</p>
+    <div class="hardware-clips" id="hardware-pen" role="group" aria-labelledby="select-pen">
+      <figure class="video-item">
+        <video aria-labelledby="caption-pen-umi" class="study" width="768" height="432" data-autoplay loop muted playsinline preload="none" poster="media/posters/pen-umi.jpg" aria-describedby="select-pen">
+          <source src="media/videos/pen-umi.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-pen-umi">Handheld UMI</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-pen-g1" class="study" width="1280" height="720" data-autoplay loop muted playsinline preload="none" poster="media/posters/pen-g1.jpg" aria-describedby="select-pen">
+          <source src="media/videos/pen-g1.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-pen-g1">Unitree G1</figcaption>
+      </figure>
+    </div>
+    <div class="hardware-clips" id="hardware-stack" role="group" aria-labelledby="select-stack" hidden>
+      <figure class="video-item">
+        <video aria-labelledby="caption-stack-umi" class="study" width="768" height="432" data-autoplay loop muted playsinline preload="none" poster="media/posters/stack-umi.jpg" aria-describedby="select-stack">
+          <source src="media/videos/stack-umi.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-stack-umi">Handheld UMI</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-stack-g1" class="study" width="1280" height="720" data-autoplay loop muted playsinline preload="none" poster="media/posters/stack-g1.jpg" aria-describedby="select-stack">
+          <source src="media/videos/stack-g1.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-stack-g1">Unitree G1</figcaption>
+      </figure>
+    </div>
+    <div class="hardware-clips" id="hardware-bowl" role="group" aria-labelledby="select-bowl" hidden>
+      <figure class="video-item">
+        <video aria-labelledby="caption-bowl-umi" class="study" width="768" height="432" data-autoplay loop muted playsinline preload="none" poster="media/posters/bowl-umi.jpg" aria-describedby="select-bowl">
+          <source src="media/videos/bowl-umi.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-bowl-umi">Handheld UMI</figcaption>
+      </figure>
+      <figure class="video-item">
+        <video aria-labelledby="caption-bowl-g1" class="study" width="1280" height="720" data-autoplay loop muted playsinline preload="none" poster="media/posters/bowl-g1.jpg" aria-describedby="select-bowl">
+          <source src="media/videos/bowl-g1.mp4" type="video/mp4">
+        </video>
+        <figcaption id="caption-bowl-g1">Unitree G1</figcaption>
+      </figure>
+    </div>
+    <p id="limitations" class="fine">We tested direct replay and closed-loop control with external motion capture. For closed-loop trials, we trained GR00T N1.7 on 100 demonstrations per task and randomized object placements.</p>
+  </div>
+</section>
+
+<section class="section" id="method">
+  <h2 class="section-heading">How SteerWBC Works</h2>
+<div id="data" class="method-row"><div><h3 class="item-head">From motion capture to training data</h3>
+<p><strong>Curate.</strong> We use MotionDecode and BONES-SEED, two retargeted motion datasets for the G1. To focus training on everyday locomotion and manipulation at slow to normal speeds, we exclude acrobatics, fast running, and kinematically invalid motions.</p>
+<p><strong>Replay and filter.</strong> Directly retargeted motions often contain artifacts such as foot penetration and unstable poses. Correcting them during execution can push the wrists off target. We replay each motion in mjlab with a full-body tracker, discard rollouts with falls or severe foot penetration, and use the remaining simulated states as references.</p>
+<p><strong>Mix.</strong> The 90.9-hour training set combines 76.8 hours of replayed motion capture and 14.1 hours of simulated locomotion. We sample them at an 80:20 ratio and hold out separate motion families for testing.</p>
+</div><figure class="paper-figure"><img data-lightbox src="media/figures/data-pipeline.png" alt="From retargeted motions through physics simulation and contact filtering to the SteerWBC training corpus" width="1470" height="1152" loading="lazy">
+</figure></div>
+<section id="ground" aria-labelledby="ground-title">
+  <h3 id="ground-title">Foot contact before and after physics replay</h3>
+  <div class="foot-grid" id="foot-reel" role="group" aria-label="Foot penetration before and after replay">
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-0-0.png" width="840" height="480" alt="Left foot at 5.20 seconds, before replay."><div>Before<b>29.4 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-0-1.png" width="840" height="480" alt="Left foot at 5.20 seconds, after replay."><div>After<b>0.4 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-1-0.png" width="840" height="480" alt="Right foot at 11.34 seconds, before replay."><div>Before<b>13.9 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-1-1.png" width="840" height="480" alt="Right foot at 11.34 seconds, after replay."><div>After<b>0.5 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-2-0.png" width="840" height="480" alt="Left foot at 10.70 seconds, before replay."><div>Before<b>27.3 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-2-1.png" width="840" height="480" alt="Left foot at 10.70 seconds, after replay."><div>After<b>0.3 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-3-0.png" width="840" height="480" alt="Left foot at 5.40 seconds, before replay."><div>Before<b>22.4 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-3-1.png" width="840" height="480" alt="Left foot at 5.40 seconds, after replay."><div>After<b>0.5 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-4-0.png" width="840" height="480" alt="Left foot at 2.24 seconds, before replay."><div>Before<b>27.1 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-4-1.png" width="840" height="480" alt="Left foot at 2.24 seconds, after replay."><div>After<b>0.4 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-5-0.png" width="840" height="480" alt="Right foot at 4.32 seconds, before replay."><div>Before<b>23.9 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-5-1.png" width="840" height="480" alt="Right foot at 4.32 seconds, after replay."><div>After<b>0.3 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-6-0.png" width="840" height="480" alt="Right foot at 33.54 seconds, before replay."><div>Before<b>28.1 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-6-1.png" width="840" height="480" alt="Right foot at 33.54 seconds, after replay."><div>After<b>0.6 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-7-0.png" width="840" height="480" alt="Left foot at 33.40 seconds, before replay."><div>Before<b>18.6 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-7-1.png" width="840" height="480" alt="Left foot at 33.40 seconds, after replay."><div>After<b>0.3 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-8-0.png" width="840" height="480" alt="Left foot at 17.42 seconds, before replay."><div>Before<b>24.2 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-8-1.png" width="840" height="480" alt="Left foot at 17.42 seconds, after replay."><div>After<b>0.4 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-9-0.png" width="840" height="480" alt="Right foot at 16.30 seconds, before replay."><div>Before<b>23.2 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-9-1.png" width="840" height="480" alt="Right foot at 16.30 seconds, after replay."><div>After<b>0.4 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-10-0.png" width="840" height="480" alt="Right foot at 10.66 seconds, before replay."><div>Before<b>23.0 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-10-1.png" width="840" height="480" alt="Right foot at 10.66 seconds, after replay."><div>After<b>0.5 mm</b></div></div>
+    </figure>
+    <figure class="foot-example">
+      <div class="foot-cut p0"><img draggable="false" loading="lazy" src="media/figures/foot-11-0.png" width="840" height="480" alt="Right foot at 13.18 seconds, before replay."><div>Before<b>23.8 mm</b></div></div>
+      <div class="foot-cut p1"><img draggable="false" loading="lazy" src="media/figures/foot-11-1.png" width="840" height="480" alt="Right foot at 13.18 seconds, after replay."><div>After<b>0.3 mm</b></div></div>
+    </figure>
+  </div>
+  <div class="ground-analysis"><div>
+    <h4>Why foot contact matters for precision</h4>
+    <p>When a reference foot sinks below the floor, the robot has to adjust its stance. That shift can move the wrist off target.</p>
+    <p>After physics replay, the share of frames with either foot more than 10 mm below the floor fell from <strong>82.73%</strong> to <strong>0.235%</strong>.</p>
+  </div>
+  <figure class="depths"><figcaption>Share of frames by penetration depth</figcaption><div class="depthlegend"><span>Before replay</span><span>After replay</span></div>
+<div class="depthpair"><span>&gt; 1 mm</span><div>
+<div class="depthbar"><div><i style="width:96.5842135%"></i></div><b>96.58%</b></div>
+<div class="depthbar"><div><i style="width:7.6535917%"></i></div><b>7.65%</b></div>
+</div></div>
+<div class="depthpair"><span>&gt; 5 mm</span><div>
+<div class="depthbar"><div><i style="width:89.9308736%"></i></div><b>89.93%</b></div>
+<div class="depthbar"><div><i style="width:1.4362775%"></i></div><b>1.44%</b></div>
+</div></div>
+<div class="depthpair"><span>&gt; 10 mm</span><div>
+<div class="depthbar"><div><i style="width:82.7346705%"></i></div><b>82.73%</b></div>
+<div class="depthbar"><div><i style="width:0.2345543%"></i></div><b>0.235%</b></div>
+</div></div>
+<div class="depthpair"><span>&gt; 20 mm</span><div>
+<div class="depthbar"><div><i style="width:67.4022636%"></i></div><b>67.40%</b></div>
+<div class="depthbar"><div><i style="width:0.0068697%"></i></div><b>0.0069%</b></div>
+</div></div>
+</figure></div>
+</section>
+
+<div id="training-motions">
+  <div class="tm-heading">
+    <h3 class="item-head">Training motions</h3>
+    <button type="button" class="tm-toggle">Pause</button>
+  </div>
+  <div class="tm-group">
+    <div class="tm-label">Replayed motion capture</div>
+    <div class="tm-belt" data-direction="left" role="group" aria-label="Replayed motion capture">
+      <button type="button" class="tm-card" aria-label="Watch bending to grasp" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-low.jpg" data-film="media/videos/train-low.mp4"></video>
+        <span>Bending to grasp</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch sweeping" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-sweep.jpg" data-film="media/videos/train-sweep.mp4"></video>
+        <span>Sweeping</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch high reach" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-shelf.jpg" data-film="media/videos/train-shelf.mp4"></video>
+        <span>High reach</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch turning a valve" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-valve.jpg" data-film="media/videos/train-valve.mp4"></video>
+        <span>Turning a valve</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch lifting a crate" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-lift.jpg" data-film="media/videos/train-lift.mp4"></video>
+        <span>Lifting a crate</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch wiping a surface" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-wipe.jpg" data-film="media/videos/train-wipe.mp4"></video>
+        <span>Wiping a surface</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch pushing and pulling" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-push.jpg" data-film="media/videos/train-push.mp4"></video>
+        <span>Pushing and pulling</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch pouring water" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-pour.jpg" data-film="media/videos/train-pour.mp4"></video>
+        <span>Pouring water</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch carrying a tray" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-tray.jpg" data-film="media/videos/train-tray.mp4"></video>
+        <span>Carrying a tray</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch passing an object" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-exchange.jpg" data-film="media/videos/train-exchange.mp4"></video>
+        <span>Passing an object</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch stacking" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-stack.jpg" data-film="media/videos/train-stack.mp4"></video>
+        <span>Stacking</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch pulling a door" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-door.jpg" data-film="media/videos/train-door.mp4"></video>
+        <span>Pulling a door</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch hammering" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-tools.jpg" data-film="media/videos/train-tools.mp4"></video>
+        <span>Hammering</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch unpacking" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-unbox.jpg" data-film="media/videos/train-unbox.mp4"></video>
+        <span>Unpacking</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch opening a drawer" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-drawer.jpg" data-film="media/videos/train-drawer.mp4"></video>
+        <span>Opening a drawer</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch shelving" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-shelve.jpg" data-film="media/videos/train-shelve.mp4"></video>
+        <span>Shelving</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch lifting a box" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-squat.jpg" data-film="media/videos/train-squat.mp4"></video>
+        <span>Lifting a box</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch receiving an object" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-hold.jpg" data-film="media/videos/train-hold.mp4"></video>
+        <span>Receiving an object</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch folding a door" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-fold.jpg" data-film="media/videos/train-fold.mp4"></video>
+        <span>Folding a door</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch stir-frying" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-stir.jpg" data-film="media/videos/train-stir.mp4"></video>
+        <span>Stir-frying</span>
+      </button>
+    </div>
+  </div>
+  <div class="tm-group">
+    <div class="tm-label">Simulated locomotion</div>
+    <div class="tm-belt" data-direction="right" role="group" aria-label="Simulated locomotion">
+      <button type="button" class="tm-card" aria-label="Watch sidestepping" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-lateral.jpg" data-film="media/videos/train-lateral.mp4"></video>
+        <span>Sidestepping</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch turning in place" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-turn.jpg" data-film="media/videos/train-turn.mp4"></video>
+        <span>Turning in place</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch curved walking" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-curved_transition.jpg" data-film="media/videos/train-curved_transition.mp4"></video>
+        <span>Curved walking</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch direction reversal" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-reversal.jpg" data-film="media/videos/train-reversal.mp4"></video>
+        <span>Direction reversal</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch diagonal walking" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-diagonal.jpg" data-film="media/videos/train-diagonal.mp4"></video>
+        <span>Diagonal walking</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch changing speed" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-speed_change.jpg" data-film="media/videos/train-speed_change.mp4"></video>
+        <span>Changing speed</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch forward walking" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-longitudinal.jpg" data-film="media/videos/train-longitudinal.mp4"></video>
+        <span>Forward walking</span>
+      </button>
+      <button type="button" class="tm-card" aria-label="Watch stopping and restarting" aria-haspopup="dialog">
+        <video muted loop playsinline preload="none" aria-hidden="true" poster="media/posters/train-start_stop.jpg" data-film="media/videos/train-start_stop.mp4"></video>
+        <span>Stopping and restarting</span>
+      </button>
+    </div>
+  </div>
+  <dialog class="tm-viewer" aria-labelledby="tm-title">
+    <div class="tm-heading"><strong id="tm-title"></strong><button type="button" class="tm-close" aria-label="Close video">×</button></div>
+    <video controls muted playsinline loop preload="none"></video>
+  </dialog>
+</div>
+
+<div id="policy" class="method-row architecture">
+<figure class="paper-figure"><img data-lightbox src="media/figures/method.png" width="851" height="760" alt="Masked attention and command-dependent supervision in SteerWBC" loading="lazy">
+</figure>
+<div><h3 class="item-head">One policy for different command modes</h3>
+<p>A masked Transformer combines active target trajectories, pose errors and recent robot states.</p>
+<p>The training objective changes with the command. Selected keypoints receive precise supervision, the legs and torso support the reach, and a free arm can help with balance.</p>
+<p>We vary the commanded keypoints during training. Errors measured in a heading frame help correct drift as the robot moves.</p></div></div></section><section class="section" id="live">
+  <h2 class="section-heading">Live Demo in Your Browser. Your Turn to Steer</h2>
+  <p class="section-lead">You set the targets. SteerWBC coordinates the body in MuJoCo.</p>
+  <div id="live-root">
+    <div class="mj-shell">
+      <div class="mj-cover">
+        <img class="mj-poster" src="media/figures/live-poster.png" alt="Unitree G1 in MuJoCo" loading="lazy">
+        <button type="button" class="mj-launch" id="mj-launch">Open playground</button>
+        <p id="mj-start-status" role="status" hidden></p>
+      </div>
+    </div>
+  </div>
+</section>
+    <!-- BibTeX -->
+    <section class="section section-compact" id="bibtex">
+      <h2 class="section-heading">BibTeX</h2>
+      <div class="bib-wrap">
+        <button type="button" class="copy-btn" id="copy-bib">Copy</button>
+        <pre><code id="bib-code">@misc{zhang2026steerwbc,
+  title  = {{SteerWBC}: Precise and Steerable Whole-Body Control for Humanoids},
+  author = {Zhang, Jingze and Meng, Ziyu and Yang, Dianyi and
+            Yang, Min and Shao, Haoyu and Wang, Xianhao and
+            Yuan, Zimeng and Zhu, Song-Chun and Jia, Baoxiong and
+            Huang, Siyuan},
+  year   = {2026},
+  eprint = {2612.40660},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2612.40660}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>SteerWBC · Peking University &amp; BIGAI</p>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">×</button>
+    <div class="lightbox-body">
+      <img id="lightbox-img" alt="">
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+  </dialog>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
