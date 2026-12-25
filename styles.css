@@ -1359,6 +1359,10 @@ main video{user-select:none;-webkit-user-select:none}
  #live-root .studio-head{flex-wrap:wrap;justify-content:center}
 }
 
+html.jump-to-live {scroll-behavior:auto}
+html:has(#live:target) {scroll-behavior:auto}
+#mj-loading-text {font-variant-numeric:tabular-nums}
+
 #video #writing-toggle{width:auto;padding:0 16px;gap:8px;line-height:1.1;background:#11151bd9;font-weight:500}
 #video #writing-toggle:hover,#video #writing-toggle:focus-visible{background:#1b334a}
 #video #writing-toggle svg{flex:none}

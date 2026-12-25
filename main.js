@@ -9,7 +9,11 @@ async function startPlayground(){
   launch.disabled = true;
   launch.textContent = "Loading playground…";
   try {
-    const { SteerWBCPlayground } = await import("./live/playground.js?v=c860f44f60");
+    const moduleUrl="./live/playground.js?v=c7afe7561a";
+    const { SteerWBCPlayground } = await import(moduleUrl).catch(async ()=>{
+      await new Promise(r=>setTimeout(r,800));
+      return import(moduleUrl+"&retry="+Date.now());
+    });
     new SteerWBCPlayground(liveRoot).launch();
   } catch(error) {
     console.error(error);
@@ -21,7 +25,16 @@ async function startPlayground(){
   }
 }
 launch.addEventListener("click",startPlayground);
-if (new URLSearchParams(location.search).get("autostart")==="1") startPlayground();
+// Avoid loading unrelated videos as the browser travels through the long page.
+if(location.hash==="#live")document.getElementById("live").scrollIntoView({behavior:"instant"});
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener("click", e=>{
+  if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.defaultPrevented)return;
+  const target=document.getElementById(link.hash.slice(1));
+  if(!target||Math.abs(target.getBoundingClientRect().top)<innerHeight*2)return;
+  document.documentElement.classList.add("jump-to-live");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove("jump-to-live")));
+}));
+if (new URLSearchParams(location.search).get("autostart")==="1" || (location.hash==="#live" && !navigator.connection?.saveData)) startPlayground();
 else if ("IntersectionObserver" in window && !navigator.connection?.saveData){
   let timer;
   autoStart=new IntersectionObserver(entries=>{
@@ -161,14 +174,18 @@ function posterFor(v) {
   if(v.dataset.poster && !v.hasAttribute('poster') && v.readyState<2)
     v.poster=v.dataset.poster;
 }
+const posterTimers=new WeakMap();
 const nearMedia = new IntersectionObserver(entries=>{
   for(const e of entries){
     const v=e.target;
+    clearTimeout(posterTimers.get(v));
     if(!e.isIntersecting)continue;
-    posterFor(v);
-    nearMedia.unobserve(v);
+    posterTimers.set(v,setTimeout(()=>{
+      if(!v.closest("[hidden]"))posterFor(v);
+      nearMedia.unobserve(v);
+    },145));
   }
-},{rootMargin:'360px 0px'});
+},{rootMargin:'160px 0px'});
 document.querySelectorAll('video[data-poster]').forEach(v=>nearMedia.observe(v));
 
 // The badge only covers a small corner. Keep it out of the hit target, so
@@ -202,6 +219,56 @@ const waitingForVideo=new WeakMap();
 for(const v of document.querySelectorAll('video[data-autoplay],video[data-film],#real-writing')){
   waitingForVideo.set(v,playbackBadge(v));
 }
+// pause() alone continues downloading even after the clip is off screen.
+// Release partial transfers after a short delay, keeping complete clips and
+// the playhead for a return visit. All of these elements use preload=none.
+const pausedSources=new WeakMap();
+const releaseTimers=new WeakMap(), resumeTimes=new WeakMap();
+function keepClip(v) {
+  clearTimeout(releaseTimers.get(v));
+  releaseTimers.delete(v);
+  if(pausedSources.has(v)){
+    if(!v.hasAttribute("src"))v.src=pausedSources.get(v);
+    pausedSources.delete(v);
+  }
+}
+function leaveClip(v){
+  if(pausedSources.has(v)||releaseTimers.has(v)||v.ended||v.networkState!==v.NETWORK_LOADING)return;
+  releaseTimers.set(v,setTimeout(()=>{
+    keepClip(v);
+    if (!v.paused || v.ended || v.networkState!==v.NETWORK_LOADING || document.fullscreenElement===v) return;
+    if(v.buffered.length && v.buffered.end(v.buffered.length-1)>=v.duration-.1)return;
+    if(v.currentTime>.05 && !v.seeking)resumeTimes.set(v,v.currentTime);
+    if(v.src){
+      pausedSources.set(v,v.src);
+      v.removeAttribute("src");
+    }
+    v.preload="none";
+    v.load();
+    waitingForVideo.get(v)?.('');
+  },300));
+}
+document.addEventListener("loadedmetadata",e=>{
+  const v=e.target,at=resumeTimes.get(v);
+  if(at===undefined)return;
+  resumeTimes.delete(v);
+  if(!v.currentTime && at<v.duration)v.currentTime=at;
+},true);
+document.addEventListener("play",e=>keepClip(e.target),true);
+
+// Training clips use the same network slots as the other visible rows.
+function trainingVisibility(v,visible){
+  let s=groups.get(v);
+  if(!s){
+    s={video:v,hold:false,requested:false,training:true};
+    groups.set(v,s);
+    for(const event of ["playing","pause","error"])v.addEventListener(event,()=>releaseSlot(v));
+  }
+  s.visible=visible;
+  playVisible(s);
+}
+
+
 const starters=new Map();
 const queued=new Set();
 function releaseSlot(v) {
@@ -215,11 +282,12 @@ function pumpVideoQueue(){
     const v=s.video;
     queued.delete(s);
     if(!s.visible||s.hold||v.closest('[hidden]'))continue;
-    starters.set(v,setTimeout(()=>releaseSlot(v),1600));
+    starters.set(v,setTimeout(()=>releaseSlot(v),3800));
     startClip(v);
   }
 }
 function startClip(v){
+  if(v.dataset.film && !v.src)v.src=v.dataset.film;
   v.muted=true;
   v.play().catch(e=>{
     releaseSlot(v);
@@ -236,17 +304,17 @@ function playVisible(s) {
   if (!s.visible || s.hold || document.hidden || !full.paused || v.closest('[hidden]')) {
     releaseSlot(v);
     v.pause();
-    if(!s.visible)waitingForVideo.get(v)?.('');
+    if(!s.visible){leaveClip(v);waitingForVideo.get(v)?.('')}
     else if(s.hold)waitingForVideo.get(v)?.('paused');
     return;
   }
-  posterFor(v);
-  if (!autoAllowed() && !s.requested){waitingForVideo.get(v)?.('paused');return}
+  keepClip(v);
+  if (!autoAllowed() && !s.requested && !s.training){posterFor(v);waitingForVideo.get(v)?.('paused');return}
   if(!v.paused)return;
   if(s.requested||v.readyState>=3){startClip(v);return}
   waitingForVideo.get(v)?.('loading');
   // Ignore intermediate sections while a visitor scrolls through the page.
-  s.timer=setTimeout(()=>{queued.add(s);pumpVideoQueue()},95);
+  s.timer=setTimeout(()=>{queued.add(s);pumpVideoQueue()},s.training?140:85);
 }
 
 function refreshLoops(){groups.forEach(playVisible)}
@@ -305,7 +373,7 @@ for (const selected of taskButtons) {
   });
 }
 document.addEventListener('visibilitychange',refreshLoops);
-reduce.addEventListener('change',()=>{for(const s of groups.values()){s.hold=reduce.matches;s.video.controls=reduce.matches}refreshLoops()});
+reduce.addEventListener('change',()=>{for(const s of groups.values()){if(s.training)continue;s.hold=reduce.matches;s.video.controls=reduce.matches}refreshLoops()});
 full.addEventListener('play',refreshLoops);
 full.addEventListener('pause',refreshLoops);
 new IntersectionObserver(([e])=>{if(!e.isIntersecting && !full.paused && !document.fullscreenElement)full.pause()}).observe(full);
@@ -326,7 +394,8 @@ const signIcons={
 };
 let signVisible=false;
 function runSign(){
- if(document.hidden||!signVisible||!autoAllowed()||!full.paused){signature.pause();return}
+ if(document.hidden||!signVisible||!autoAllowed()||!full.paused){signature.pause();if(!signVisible)leaveClip(signature);return}
+ keepClip(signature);
  if(!signature.src)signature.src='media/videos/signature.mp4?v=2b52fe0bd7';
  signature.muted=true;
  signature.playbackRate=signature.defaultPlaybackRate;
@@ -346,7 +415,8 @@ function updateHardware(){
  hardwareToggle.setAttribute('aria-label',hardwareToggle.title);
 }
 function runHardware(){
- if(document.hidden||!hardwareVisible||hardwareStopped||poster.hidden||!full.paused){hardware.pause();return}
+ if(document.hidden||!hardwareVisible||hardwareStopped||poster.hidden||!full.paused){hardware.pause();if(!hardwareVisible)leaveClip(hardware);return}
+ keepClip(hardware);
  if(hardware.ended)return;
  if(!hardwareStarted){
    hardwareStarted=true;
@@ -367,7 +437,8 @@ function startOverview(){
  full.play().catch(()=>full.focus({preventScroll:true}));
 }
 hardwareToggle.onclick=()=>{
- if(!hardware.paused){hardwareStopped=true;hardware.pause();return}
+ if(!hardware.paused){hardwareStopped=true;hardware.pause();if(!hardwareVisible)leaveClip(hardware);return}
+ keepClip(hardware);
  if(!hardwareStarted){
    hardwareStarted=true;hardware.src='media/videos/16_steerwbc_1x.mp4?v=eda6bb6631';
  }
@@ -470,14 +541,11 @@ const rollingRows=new WeakMap();
         if(animate && shown){
           if(!film.dataset.active){
             film.dataset.active="1";
-            posterFor(film);
-            if(!film.src)film.src=film.dataset.film;
-            film.muted=true;
-            film.play().catch(()=>{});
+            trainingVisibility(film,true);
           }
         }else if(film.dataset.active){
           delete film.dataset.active;
-          film.pause();
+          trainingVisibility(film,false);
         }
       });
       if(visible && !drag && (velocity || (animate && !focus)) && !raf)raf=requestAnimationFrame(frame);
