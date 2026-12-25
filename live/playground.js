@@ -91,7 +91,7 @@ const sketchPanel=`
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "./vendor/three/examples/jsm/environments/RoomEnvironment.js";
-import { BOARD, boardPoint, DEFAULT_SCENARIO, MODE_META, SCENARIOS, SLOT_LABELS } from "./scenarios.js";
+import { BOARD, boardPoint, DEFAULT_SCENARIO, MODE_META, SCENARIOS, SLOT_LABELS } from "./scenarios.js?v=dfa254a98a";
 
 const SLOT_COLORS = [
   0x2b2f33, // 0: Pelvis
@@ -501,7 +501,7 @@ export class SteerWBCPlayground {
       this.elAlertReset.textContent = this.ready ? "Reset" : "Retry";
       this.elAlert.hidden = false;
     };
-    this.worker = new Worker(new URL("./sim-worker.js", import.meta.url), { type: "module" });
+    this.worker = new Worker(new URL("./sim-worker.js?v=db12b8b0cc", import.meta.url), { type: "module" });
     this.worker.onerror = (event) => showError(event.message);
     this.worker.onmessage = (e) => {
       const msg = e.data;
@@ -865,13 +865,18 @@ export class SteerWBCPlayground {
   }
 }
 
+const WRITING_LIMIT=20;
+function writingCharacters(text){
+  const letters=Array.from(text.normalize('NFC').trim());
+  if(letters.length>WRITING_LIMIT)throw new Error('Use up to '+WRITING_LIMIT+' characters per line.');
+  return letters;
+}
 // Keep Hanzi Writer Data's ordered, directed stroke medians intact. Fetch only
 // the shared codepoint blocks needed, with no remote API or user text in a URL.
 const hanBlocks=new Map();
 const hanChar = c => /\p{Script=Han}/u.test(c);
 async function orderedHanzi(text) {
-  const chars=[...new Set(Array.from(text.normalize('NFC').trim()).filter(hanChar))];
-  if(Array.from(text.trim()).length>12) throw new Error('Use up to 12 characters per line.');
+  const chars=[...new Set(writingCharacters(text).filter(hanChar))];
   const result=new Map();
   await Promise.all(chars.map(async c=>{
     const code=c.codePointAt(0)>>10;
@@ -910,8 +915,7 @@ function hanziPoint(x,y,face) {
 export function textToStrokes(text, font, bounds, hanzi = new Map(), face = 'sans') {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Enter some text to write.');
   if (/[\r\n\u2028\u2029]/.test(text)) throw new Error('Use a single line of text.');
-  const chars = Array.from(text.normalize('NFC').trim());
-  if (chars.length > 12) throw new Error('Use up to 12 characters per line.');
+  const chars = writingCharacters(text);
   const {width,height}=bounds;
   if (![width,height].every(v=>Number.isFinite(v)&&v>0)) throw new Error('Adjust the drawing area first.');
   const em=160, size=320, origin=72, baseline=196;
@@ -1696,7 +1700,7 @@ class DrawingBoard {
     this.textBox.disabled=this.typeface.disabled=running;
     if(this.typing&&!running&&!done&&!this.adjusting){
       this.get('name').textContent='Write';
-      this.hint.textContent=this.textError||'Chinese or English, up to 12 characters.';
+      this.hint.textContent=this.textError||'Chinese or English, up to '+WRITING_LIMIT+' characters.';
     }
     this.speed.disabled=running;
     this.go.disabled=!v.ready||!n||!!this.pointer;

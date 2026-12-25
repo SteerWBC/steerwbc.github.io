@@ -9,7 +9,7 @@ async function startPlayground(){
   launch.disabled = true;
   launch.textContent = "Loading playground…";
   try {
-    const { SteerWBCPlayground } = await import("./live/playground.js");
+    const { SteerWBCPlayground } = await import("./live/playground.js?v=5174d0234a");
     new SteerWBCPlayground(liveRoot).launch();
   } catch(error) {
     console.error(error);
