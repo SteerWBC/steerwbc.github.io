@@ -22,7 +22,7 @@ import {
   buildWritingTrajectory,
   buildSketch,
   evaluateScenario,
-} from "./scenarios.js?v=dfa254a98a";
+} from "./scenarios.js?v=bb4d08a946";
 
 let mj, model, data, config, glyphs, session, ctrl;
 let qadr, vadr, bodies, actuators, rq, rv, geomIds;
@@ -471,7 +471,7 @@ onmessage = (e) => {
       clamp(p[2], zMin, zMax),
     ];
   } else if (msg.type === "set_writing_text") {
-    writingText = Array.from((msg.text || "SteerWBC").trim()).slice(0, 20).join("") || "SteerWBC";
+    writingText = Array.from((msg.text || "SteerWBC").trim()).slice(0, 64).join("") || "SteerWBC";
     resetSimulation("right_hand", "writing");
   } else if (msg.type === "push") {
     if (!data || fallenMsg) return;

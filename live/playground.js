@@ -91,7 +91,7 @@ const sketchPanel=`
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "./vendor/three/examples/jsm/environments/RoomEnvironment.js";
-import { BOARD, boardPoint, DEFAULT_SCENARIO, MODE_META, SCENARIOS, SLOT_LABELS } from "./scenarios.js?v=dfa254a98a";
+import { BOARD, boardPoint, DEFAULT_SCENARIO, MODE_META, SCENARIOS, SLOT_LABELS } from "./scenarios.js?v=bb4d08a946";
 
 const SLOT_COLORS = [
   0x2b2f33, // 0: Pelvis
@@ -501,7 +501,7 @@ export class SteerWBCPlayground {
       this.elAlertReset.textContent = this.ready ? "Reset" : "Retry";
       this.elAlert.hidden = false;
     };
-    this.worker = new Worker(new URL("./sim-worker.js?v=db12b8b0cc", import.meta.url), { type: "module" });
+    this.worker = new Worker(new URL("./sim-worker.js?v=34ad735d23", import.meta.url), { type: "module" });
     this.worker.onerror = (event) => showError(event.message);
     this.worker.onmessage = (e) => {
       const msg = e.data;
@@ -865,10 +865,51 @@ export class SteerWBCPlayground {
   }
 }
 
-const WRITING_LIMIT=20;
+// Break long phrases into balanced rows, keeping short words intact.
+// Minimize the longest measured row, then center the ink of each row.
+function wrapWriting(chars,advance,em,board){
+ const n=chars.length;
+ const breaks=new Map();
+ if(n<=16 && !chars.some(hanChar))return breaks;
+ const width=[0];
+ for(const c of chars)width.push(width.at(-1)+advance(c));
+ const blank=c=>/\s/u.test(c);
+ const joins=i=>i>0 && /[a-z0-9’'-]/i.test(chars[i-1]) && /[a-z0-9’'-]/i.test(chars[i]);
+ let best=null;
+ for(let lines=1;lines<=Math.min(12,n);lines++){
+   const target=width[n]/lines;
+   const cost=new Array(n+1).fill(Infinity),prev=new Array(n+1);
+   cost[0]=0;
+   for(let end=1;end<=n;end++){
+     if(end<n && blank(chars[end]))continue;
+     for(let a=0;a<end;a++){
+       if(!isFinite(cost[a]))continue;
+       const pen=joins(a)&&target>=em*2.7 ? .78:0;
+       const badStart=/^[.,!?，。！？；、：)]$/u.test(chars[a])?1:0;
+       const score=cost[a]+((width[end]-width[a]-target)/target)**2+pen+badStart+.04;
+       if(score<cost[end]){cost[end]=score;prev[end]=a}
+     }
+   }
+   const rows=[];
+   for(let end=n;end>0;end=prev[end])rows.unshift([prev[end],end]);
+   const longest=Math.max(...rows.map(([a,b])=>width[b]-width[a]));
+   const cuts=rows.filter(([a])=>joins(a)).length;
+   const score=Math.max(longest/board.width, (rows.length*1.24-.22)*em/board.height)*(1+cuts*.13);
+   if(!best||score<best.score)best={score,rows};
+ }
+ if(best.rows.length===1)return breaks;
+ for(const [row,[a,b]] of best.rows.entries()){
+   let end=b;
+   while(end>a&&blank(chars[end-1]))end--;
+   breaks.set(a,[-(width[end]-width[a])/2, row*em*1.24]);
+ }
+ return breaks;
+}
+
+const WRITING_LIMIT=64;
 function writingCharacters(text){
   const letters=Array.from(text.normalize('NFC').trim());
-  if(letters.length>WRITING_LIMIT)throw new Error('Use up to '+WRITING_LIMIT+' characters per line.');
+  if(letters.length>WRITING_LIMIT)throw new Error('Use up to '+WRITING_LIMIT+' characters.');
   return letters;
 }
 // Keep Hanzi Writer Data's ordered, directed stroke medians intact. Fetch only
@@ -914,7 +955,7 @@ function hanziPoint(x,y,face) {
 // No font geometry or user input ever needs to leave the browser.
 export function textToStrokes(text, font, bounds, hanzi = new Map(), face = 'sans') {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Enter some text to write.');
-  if (/[\r\n\u2028\u2029]/.test(text)) throw new Error('Use a single line of text.');
+  if (/[\r\n\u2028\u2029]/.test(text)) throw new Error('Type one phrase. Long text wraps automatically.');
   const chars = writingCharacters(text);
   const {width,height}=bounds;
   if (![width,height].every(v=>Number.isFinite(v)&&v>0)) throw new Error('Adjust the drawing area first.');
@@ -1089,8 +1130,13 @@ export function textToStrokes(text, font, bounds, hanzi = new Map(), face = 'san
     return paths.concat(dots);
   }
   const cache=new Map(),strokes=[];
-  let cursor=0;
-  for(const c of chars) {
+  const lineStarts=wrapWriting(chars,c=>{
+    if(hanChar(c))return em*(face==='mono' ? .934:1.034);
+    return ctx.measureText(c).width+(/\s/u.test(c)?0:em*.034);
+  },em,bounds);
+  let cursor=0,rowOffset=0;
+  for(const [index,c] of chars.entries()) {
+    if(lineStarts.has(index))[cursor,rowOffset]=lineStarts.get(index);
     if(hanChar(c)){
       const paths=hanzi.get(c);
       if(!paths)throw new Error('No stroke order for “'+c+'”. Try another character.');
@@ -1098,7 +1144,7 @@ export function textToStrokes(text, font, bounds, hanzi = new Map(), face = 'san
       for(const path of paths){
         strokes.push(path.map(([px,py])=>{
           const [x,y]=hanziPoint(px,py,face);
-          return [cursor+cell/2+(x-512)*em/1024, baseline-y*em/1024];
+          return [cursor+cell/2+(x-512)*em/1024, baseline+rowOffset-y*em/1024];
         }));
       }
       cursor+=cell+em*.034;
@@ -1115,8 +1161,8 @@ export function textToStrokes(text, font, bounds, hanzi = new Map(), face = 'san
       cache.set(c,paths);
     }
     // Finish each glyph before moving to the next. Pick the closest next endpoint.
-    const pool=cache.get(c).map(line=>line.map(([x,y])=>[x-origin+cursor,y]));
-    let pen=[cursor,baseline-em*.85];
+    const pool=cache.get(c).map(line=>line.map(([x,y])=>[x-origin+cursor,y+rowOffset]));
+    let pen=[cursor,baseline+rowOffset-em*.85];
     while(pool.length) {
       let at=0,flip=false,best=Infinity;
       for(let i=0;i<pool.length;i++) {
@@ -1700,7 +1746,7 @@ class DrawingBoard {
     this.textBox.disabled=this.typeface.disabled=running;
     if(this.typing&&!running&&!done&&!this.adjusting){
       this.get('name').textContent='Write';
-      this.hint.textContent=this.textError||'Chinese or English, up to '+WRITING_LIMIT+' characters.';
+      this.hint.textContent=this.textError||'Chinese or English · '+Array.from(this.textBox.value.normalize('NFC').trim()).length+' / '+WRITING_LIMIT;
     }
     this.speed.disabled=running;
     this.go.disabled=!v.ready||!n||!!this.pointer;

@@ -37,7 +37,7 @@ function roundStroke(points) {
 }
 
 export function buildWritingTrajectory(text, glyphs, startWrist, wristQuat, box = {}) {
-  const clean = Array.from((text || "SteerWBC").trim()).slice(0, 20).join("") || "SteerWBC";
+  const clean = Array.from((text || "SteerWBC").trim()).slice(0, 64).join("") || "SteerWBC";
   // Typed writing and freehand drawing use the right wrist as their common
   // task frame. No virtual tool offset is added to the measured position.
   const bounds={x:.33,y:-.216,z:.97,width:box.width??.45,height:box.height??.224};
